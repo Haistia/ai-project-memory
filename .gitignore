@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# created when brainkit is initialized inside this checkout
+.brainkit/
+.mcp.json
+.claude/settings.local.json
+.claude/*.bak-brainkit
