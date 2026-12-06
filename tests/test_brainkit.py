@@ -26,6 +26,28 @@ from brainkit.textutil import chunk_markdown, fold, split_frontmatter, tokenize 
 ROUTING_TEMPLATE = setup.TEMPLATES / "project" / "orchestrator" / "ROUTING_TABLE.md"
 
 
+def _dir_link(link: Path, target: Path) -> bool:
+    """Points link at target: a junction on Windows (no privilege needed), a symlink elsewhere."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], check=True, capture_output=True)
+        else:
+            os.symlink(target, link, target_is_directory=True)
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return True
+
+
+def _short_name(path: Path) -> str | None:
+    """The Windows 8.3 spelling of path, or None when the path has none (8.3 names off on the volume)."""
+    import ctypes
+
+    buf = ctypes.create_unicode_buffer(1024)
+    n = ctypes.windll.kernel32.GetShortPathNameW(str(path), buf, len(buf))
+    short = buf.value if 0 < n < len(buf) else ""
+    return short if short and short.lower() != os.path.realpath(path).lower() else None
+
+
 class Temp(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -208,6 +230,26 @@ class HookTests(Temp):
     def test_msys_path_counts_as_work(self):
         self.assertEqual(hooks._norm("/c/Users/a/b/"), "c:/users/a/b")
         self.assertEqual(hooks._norm("C:\\Users\\a\\b"), "c:/users/a/b")
+
+    def test_linked_path_counts_as_work(self):
+        cfg = self.with_vault()
+        alias = self.tmp / "alias"
+        if not _dir_link(alias, self.proj):
+            self.skipTest("cannot create a directory link here")
+        self.run_hook(hooks.do_post, cfg, {"session_id": "s5", "tool_name": "Write",
+                                           "tool_input": {"file_path": str(alias / "src" / "a.py")}})
+        self.assertTrue(hooks.Guard(cfg, "s5").has("work"))
+
+    @unittest.skipUnless(os.name == "nt", "8.3 short names exist only on Windows")
+    def test_short_name_path_counts_as_work(self):
+        # GitHub's Windows runners set TEMP to C:\Users\RUNNER~1\..., while Config.root is resolved.
+        cfg = self.with_vault()
+        short = _short_name(self.proj)
+        if short is None:
+            self.skipTest("no 8.3 short name for this path")
+        self.run_hook(hooks.do_post, cfg, {"session_id": "s6", "tool_name": "Write",
+                                           "tool_input": {"file_path": short + "\\src\\a.py"}})
+        self.assertTrue(hooks.Guard(cfg, "s6").has("work"))
 
     def test_guard_gives_up_after_max_blocks(self):
         cfg = self.with_vault()

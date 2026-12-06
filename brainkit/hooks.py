@@ -17,13 +17,14 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import re
 import sys
 import time
 from pathlib import Path
 
 from . import rag, routing, vault
-from .config import Config
+from .config import Config, _native
 
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell"}
@@ -63,6 +64,15 @@ def _norm(p) -> str:
     # A Git Bash / MSYS path (/c/Users/...) must compare equal to the Windows path (c:/users/...).
     m = re.match(r"^/([a-z])/(.*)$", s)
     return f"{m.group(1)}:/{m.group(2)}" if m else s
+
+
+def _real(p) -> str:
+    """_norm of the resolved path. Config.root is resolved, so a path the tool reports through a link
+    or a Windows 8.3 short name (C:/Users/RUNNER~1/...) must be resolved too before the prefix check."""
+    try:
+        return _norm(os.path.realpath(_native(str(p))))
+    except (OSError, ValueError):
+        return _norm(p)
 
 
 class Guard:
@@ -198,12 +208,12 @@ def do_post(cfg: Config, payload: dict) -> None:
         path = (tr.get("filePath") if isinstance(tr, dict) else None) or ti.get("file_path") or ti.get("notebook_path")
         if not path:
             return
-        n = _norm(path)
-        if vroot and n.startswith(_norm(vroot)):
+        n = _real(path)
+        if vroot and n.startswith(_real(vroot)):
             g.mark("vault", str(path))
-            if logdir and n.startswith(_norm(logdir)):
+            if logdir and n.startswith(_real(logdir)):
                 g.mark("log", str(path))
-        elif n.startswith(_norm(cfg.root)) and "/.brainkit/" not in n:
+        elif n.startswith(_real(cfg.root)) and "/.brainkit/" not in n:
             g.mark("work", str(path))
     elif tool in SHELL_TOOLS:
         cmd = str(ti.get("command") or "")
