@@ -7,7 +7,7 @@ plain markdown vault that Obsidian can open. A local search index returns `path:
 instead of whole files. Claude Code hooks put a short status summary into every new session and
 stop a session from ending before its work is logged.
 
-The core is Python 3.9+ with the standard library only. There is nothing to install with pip.
+The core is Python 3.10+ with the standard library only. There is nothing to install with pip.
 
 ## The problem
 
@@ -37,7 +37,7 @@ brainkit was extracted from the author's own setup, in which several repositorie
 
 ## Requirements
 
-- Python 3.9 or later
+- Python 3.10 or later
 - Claude Code
 - Obsidian, optionally: the vault is a plain folder of markdown files
 

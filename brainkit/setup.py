@@ -170,7 +170,7 @@ def doctor(cfg: Config) -> tuple[list[str], int]:
             bad += 1
         lines.append(f"[{tag}] {text}")
 
-    item(sys.version_info >= (3, 9), f"Python {sys.version.split()[0]} (3.9 or later required)")
+    item(sys.version_info >= (3, 10), f"Python {sys.version.split()[0]} (3.10 or later required)")
     item(cfg.path.is_file(), f"{CONFIG_NAME} ({cfg.root})")
     vraw = cfg.get("vault") or ""
     item(bool(cfg.vault), f"vault: {vraw or 'not set'}", info=not vraw)

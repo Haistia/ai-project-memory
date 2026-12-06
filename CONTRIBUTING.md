@@ -6,7 +6,7 @@ privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Ground rules
 
-- The core stays standard-library only and runs on Python 3.9 and later. An optional feature may
+- The core stays standard-library only and runs on Python 3.10 and later. An optional feature may
   import a third-party package lazily, and everything else must keep working without it.
 - Hooks run on every prompt and on every matching tool call. Keep them fast, and keep `hook route`
   silent when nothing matches.
@@ -22,7 +22,7 @@ privately, as described in [SECURITY.md](SECURITY.md).
 python -m unittest discover -s tests -v
 ```
 
-CI runs the same command on Linux (Python 3.9, 3.11, 3.12 and 3.13) and on Windows (Python 3.12).
+CI runs the same command on Linux (Python 3.10 to 3.14) and on Windows (Python 3.12).
 
 ## Pull requests
 
